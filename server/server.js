@@ -13,43 +13,49 @@ const app = express();
 const server = http.createServer(app);
 
 // Initilize socket.io server
-export const io = new Server(server,{
-    cors:{origin:"*"}
+export const io = new Server(server, {
+    cors: { origin: "*" }
 })
 
 // Srore online user 
 export const userSocketMap = {} //{userId:socketId}
 
 // socket.io handler 
-io.on('connection',(socket)=>{
-     const userId = socket.handshake.query.userId
-     console.log("User Connected",userId);
-     if(userId) userSocketMap[userId] = socket.id
+io.on('connection', (socket) => {
+    const userId = socket.handshake.query.userId
+    console.log("User Connected", userId);
+    if (userId) userSocketMap[userId] = socket.id
 
     //  Emit online user to all connected clients
-    io.emit('getOnlineUsers',Object.keys(userSocketMap))
+    io.emit('getOnlineUsers', Object.keys(userSocketMap))
 
-    socket.on("disconnect",()=>{
-        console.log("User Disconnected",userId);
+    socket.on("disconnect", () => {
+        console.log("User Disconnected", userId);
         delete userSocketMap[userId]
-        io.emit('getOnlineUsers',Object.keys(userSocketMap))
+        io.emit('getOnlineUsers', Object.keys(userSocketMap))
     })
 })
 
 // Middleware setup
-app.use(express.json({limit:'4mb'}));
+app.use(express.json({ limit: '4mb' }));
 app.use(express.urlencoded({ extended: true }))
 app.use(cors());
 
 // Routes
 
-app.use('/api/status',(req,res)=>(res.send('Server is Live')))
-app.use('/api/auth',userRouter)
-app.use('/api/messages',messageRouter)
+app.use('/api/status', (req, res) => (res.send('Server is Live')))
+app.use('/api/auth', userRouter)
+app.use('/api/messages', messageRouter)
 
 // Connect to Database
 await connectDB();
 
 // PORT
-const PORT = process.env.PORT || 5000;
-server.listen(PORT,()=>console.log(`Server is running on PORT : ${PORT}`))
+if (process.env.NODE_ENV !== 'production') {
+    const PORT = process.env.PORT || 5000;
+    server.listen(PORT, () => console.log(`Server is running on PORT : ${PORT}`))
+}
+
+// Exportin for vercel
+
+export default server
